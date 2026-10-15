@@ -19,14 +19,25 @@ deps-extra-apt:
 lint:
 	mdl -r ~MD002,~MD013,~MD029,~MD033 $(shell find . -path ./stage -prune -o -name "*.md" -print)
 
+# Install each skills/<name>.md as <skills_dir>/<name>/SKILL.md
+define install_skills
+	for skill in skills/*.md; do \
+		name=$$(basename $$skill .md); \
+		mkdir -p $(1)/$$name; \
+		cp $$skill $(1)/$$name/SKILL.md; \
+	done
+endef
+
 setup-local: setup-local-claude setup-local-goose
 
 setup-local-goose:
 	mkdir -p ~/.config/goose/
 	cp personas/gus.md ~/.config/goose/
+	$(call install_skills,~/.config/goose/skills)
 
 setup-local-claude:
 	mkdir -p ~/.claude/rules/
 	cp personas/kyo.md ~/.claude/rules/
+	$(call install_skills,~/.claude/skills)
 
 .PHONY: ci deps deps-extra-apt lint setup-local setup-local-claude setup-local-goose
