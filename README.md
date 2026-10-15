@@ -43,4 +43,4 @@ Setup on Claude.ai:
 
 Setup on Claude Code:
 
-1. Run `make setup-local-claude`
+1. Run `make setup-local-claude-code`
