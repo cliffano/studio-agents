@@ -29,7 +29,7 @@ Setup on Codex:
 
 Setup on Goose:
 
-1. Add `@~/.config/goose/gus.md` to `~/.config/goose/.goosehints/`
+1. Add `@~/.config/goose/gus.md` and `@~/.config/goose/rules.md` to `~/.config/goose/.goosehints/`
 2. Run `make setup-local-goose`
 
 ## Kyo
