@@ -15,6 +15,10 @@ Setup on ChatGPT.com:
 1. Navigate to `ChatGPT Setting -> Personalization -> Custom instructions`
 2. Copy paste [RO0K's persona](personas/ro0k.md)
 
+Setup on Codex:
+
+1. Run `make setup-local-codex`
+
 ## Gus
 
 [Persona definition](personas/gus.md)

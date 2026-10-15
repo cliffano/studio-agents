@@ -28,7 +28,13 @@ define install_skills
 	done
 endef
 
-setup-local: setup-local-claude-code setup-local-goose
+setup-local: setup-local-claude-code setup-local-codex setup-local-goose
+
+setup-local-codex:
+	mkdir -p ~/.codex/
+	# Codex only loads global instructions from ~/.codex/AGENTS.md, so this overwrites any existing content
+	cp personas/ro0k.md ~/.codex/AGENTS.md
+	$(call install_skills,~/.codex/skills)
 
 setup-local-goose:
 	mkdir -p ~/.config/goose/
@@ -40,4 +46,4 @@ setup-local-claude-code:
 	cp personas/kyo.md ~/.claude/rules/
 	$(call install_skills,~/.claude/skills)
 
-.PHONY: ci deps deps-extra-apt lint setup-local setup-local-claude-code setup-local-goose
+.PHONY: ci deps deps-extra-apt lint setup-local setup-local-claude-code setup-local-codex setup-local-goose
