@@ -39,13 +39,13 @@ setup-local-codex:
 	mkdir -p ~/.codex/
 	# Codex only loads global instructions from ~/.codex/AGENTS.md, so it is generated from persona and rules, overwriting any existing content
 	$(call concat_md,personas/ro0k.md rules/*.md,~/.codex/AGENTS.md)
-	$(call install_skills,~/.codex/skills)
+	$(call install_skills,~/.agents/skills)
 
 setup-local-goose:
 	mkdir -p ~/.config/goose/
 	cp personas/gus.md ~/.config/goose/
 	$(call concat_md,rules/*.md,~/.config/goose/rules.md)
-	$(call install_skills,~/.config/goose/skills)
+	$(call install_skills,~/.agents/skills)
 
 setup-local-claude-code:
 	mkdir -p ~/.claude/rules/
