@@ -1,5 +1,9 @@
 ci: lint
 
+define python_venv
+	. .venv/bin/activate && $(1)
+endef
+
 define deps_extra
 	@if command -v apt-get > /dev/null 2>&1; then \
 		if [ "$$(id -u)" = "0" ]; then \
@@ -12,9 +16,19 @@ endef
 
 deps:
 	$(call deps_extra)
+	python3 -m venv .venv
+	$(call python_venv,python3 -m pip install -r requirements.txt)
+
+deps-upgrade:
+	python3 -m venv .venv
+	$(call python_venv,python3 -m pip install -r requirements-dev.txt)
+	$(call python_venv,pip-compile --upgrade)
 
 deps-extra-apt:
 	apt-get install -y markdownlint
+
+rmdeps:
+	rm -rf .venv
 
 lint:
 	mdl -r ~MD002,~MD013,~MD029,~MD033 $(shell find . -path ./stage -prune -o -name "*.md" -print)
