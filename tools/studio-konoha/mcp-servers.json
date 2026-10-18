@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "remote-server-a": {
-      "type": "http",
-      "url": "http://<YOUR_OTHER_MACHINE_IP>:5001/mcp"
-    }
-  }
-}
