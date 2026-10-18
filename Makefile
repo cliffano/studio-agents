@@ -18,6 +18,7 @@ deps-extra-apt:
 
 lint:
 	mdl -r ~MD002,~MD013,~MD029,~MD033 $(shell find . -path ./stage -prune -o -name "*.md" -print)
+	PYTHONPATH=scripts pylint scripts/mcp_manager.py scripts/agents
 
 # Install each skills/<name>.md as <skills_dir>/<name>/SKILL.md
 define install_skills
@@ -33,6 +34,12 @@ define concat_md
 	awk 'FNR == 1 && NR != 1 { print "" } { print }' $(1) > $(2)
 endef
 
+# Generate agent $(1)'s MCP config into stage/, then merge it into the agent's local config
+define install_mcp_config
+	python3 scripts/mcp_manager.py gen --agent $(1)
+	python3 scripts/mcp_manager.py install $(1)
+endef
+
 setup-local: setup-local-claude-code setup-local-codex setup-local-goose
 
 setup-local-codex:
@@ -40,17 +47,29 @@ setup-local-codex:
 	# Codex only loads global instructions from ~/.codex/AGENTS.md, so it is generated from persona and rules, overwriting any existing content
 	$(call concat_md,personas/ro0k.md rules/*.md,~/.codex/AGENTS.md)
 	$(call install_skills,~/.agents/skills)
+	$(call install_mcp_config,codex)
 
 setup-local-goose:
 	mkdir -p ~/.config/goose/
 	cp personas/gus.md ~/.config/goose/
 	$(call concat_md,rules/*.md,~/.config/goose/rules.md)
 	$(call install_skills,~/.agents/skills)
+	$(call install_mcp_config,goose)
 
 setup-local-claude-code:
 	mkdir -p ~/.claude/rules/
 	cp personas/kyo.md ~/.claude/rules/
 	cp rules/*.md ~/.claude/rules/
 	$(call install_skills,~/.claude/skills)
+	$(call install_mcp_config,claude-code)
 
-.PHONY: ci deps deps-extra-apt lint setup-local setup-local-claude-code setup-local-codex setup-local-goose
+gen-mcp-config:
+	python3 scripts/mcp_manager.py gen
+
+start-local-mcp-proxy:
+	docker compose -f tools/studio-konoha/docker-compose.yaml up -d
+
+stop-local-mcp-proxy:
+	docker compose -f tools/studio-konoha/docker-compose.yaml down
+
+.PHONY: ci deps deps-extra-apt gen-mcp-config lint setup-local setup-local-claude-code setup-local-codex setup-local-goose start-local-mcp-proxy stop-local-mcp-proxy
