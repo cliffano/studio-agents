@@ -32,7 +32,7 @@ rmdeps:
 
 lint:
 	mdl -r ~MD002,~MD013,~MD029,~MD033 $(shell find . -path ./stage -prune -o -name "*.md" -print)
-	PYTHONPATH=scripts pylint scripts/mcp_manager.py scripts/agents
+	PYTHONPATH=scripts pylint scripts/mcp_config_manager.py scripts/agents
 
 # Install each skills/<name>.md as <skills_dir>/<name>/SKILL.md
 define install_skills
@@ -50,8 +50,8 @@ endef
 
 # Generate agent $(1)'s MCP config into stage/, then merge it into the agent's local config
 define install_mcp_config
-	python3 scripts/mcp_manager.py gen --agent $(1)
-	python3 scripts/mcp_manager.py install $(1)
+	python3 scripts/mcp_config_manager.py gen --agent $(1)
+	python3 scripts/mcp_config_manager.py install $(1)
 endef
 
 setup-local: setup-local-claude-code setup-local-codex setup-local-goose
@@ -78,7 +78,7 @@ setup-local-claude-code:
 	$(call install_mcp_config,claude-code)
 
 gen-mcp-config:
-	python3 scripts/mcp_manager.py gen
+	python3 scripts/mcp_config_manager.py gen
 
 start-local-mcp-proxy:
 	docker compose -f tools/studio-konoha/docker-compose.yaml up -d

@@ -2,8 +2,8 @@
 
 Usage::
 
-  python3 mcp_manager.py gen [--agent AGENT ...] [--source SOURCE] [--stage-dir DIR]
-  python3 mcp_manager.py install AGENT [--stage-dir DIR] [--target FILE]
+  python3 mcp_config_manager.py gen [--agent AGENT ...] [--source SOURCE] [--stage-dir DIR]
+  python3 mcp_config_manager.py install AGENT [--stage-dir DIR] [--target FILE]
 
 ``gen`` uses add-mcp to convert SOURCE (default ``tools/studio-konoha-mcp-servers.json``)
 into each agent's format, written to DIR (default ``stage/``). It regenerates from scratch,
@@ -17,16 +17,23 @@ Symlinked configs are updated through the link, and the file's permissions are k
 Two backups are kept next to the config: ``.orig`` is the config before the first
 install and is never overwritten, and ``.bak`` is the config before the latest install.
 
+Secrets are written in SOURCE as ``${VAR}`` placeholders, e.g.
+``"Authorization": "Bearer ${API_TOKEN}"``, and never as literal values. Each agent
+reads ``VAR`` from its environment at runtime; agents that do not expand placeholders
+themselves get them translated into their own equivalent during ``gen``.
+
 Agent-specific details live in the :mod:`agents` package, one module per agent.
 """
 
 import argparse
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
 import tempfile
+import types
 
 from agents import AGENTS
 
@@ -39,6 +46,41 @@ REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_SOURCE = os.path.join(REPO_DIR, "tools", "studio-konoha-mcp-servers.json")
 #: Default directory for generated agent configs.
 DEFAULT_STAGE_DIR = os.path.join(REPO_DIR, "stage")
+
+#: A secret placeholder, ``${VAR}``, capturing the variable name.
+SECRET_PATTERN = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+def secret_names(value):
+    """Find the variable names of all secret placeholders in a config value.
+
+    :param value: a config value; lists, e.g. command arguments, are searched item by item
+    :type value: str or list
+    :return: variable names in order of appearance, e.g. ``["API_TOKEN"]``
+    :rtype: list[str]
+    """
+    if isinstance(value, list):
+        return [name for item in value for name in secret_names(item)]
+    if not isinstance(value, str):
+        return []
+    return SECRET_PATTERN.findall(value)
+
+
+def whole_secret(value, prefix=""):
+    """Return the variable name if a value is exactly one placeholder after a prefix.
+
+    :param value: a config value, e.g. ``"Bearer ${API_TOKEN}"``
+    :type value: str
+    :param prefix: text expected before the placeholder, e.g. ``"Bearer "``
+    :type prefix: str
+    :return: the variable name, e.g. ``"API_TOKEN"``, or None if the value has any other
+        shape
+    :rtype: str or None
+    """
+    if not value.startswith(prefix):
+        return None
+    match = SECRET_PATTERN.fullmatch(value[len(prefix):])
+    return match.group(1) if match else None
 
 
 def add_mcp_args(name, server):
@@ -133,6 +175,16 @@ def merge_servers(target_servers, staged_servers, managed_keys, user_keys=frozen
             server[key] = value
 
 
+#: Shared helpers passed to agent modules, which cannot import this module directly
+#: because it imports them.
+MANAGER = types.SimpleNamespace(
+    add_mcp=add_mcp,
+    merge_servers=merge_servers,
+    secret_names=secret_names,
+    whole_secret=whole_secret,
+)
+
+
 def default_file_mode():
     """Return the permissions a newly created file gets under the current umask.
 
@@ -181,7 +233,7 @@ def gen(opts):
     for name in opts.agent or AGENTS:
         agent = AGENTS[name]
         with tempfile.TemporaryDirectory() as work_dir:
-            generated_text = agent.gen_mcp_config(servers, work_dir, add_mcp)
+            generated_text = agent.gen_mcp_config(servers, work_dir, MANAGER)
         staged_path = os.path.join(opts.stage_dir, agent.OUTPUT_NAME)
         with open(staged_path, "w", encoding="utf-8") as staged_file:
             staged_file.write(generated_text)
@@ -213,7 +265,7 @@ def install(opts):
         with open(target_path, encoding="utf-8") as target_file:
             target_text = target_file.read()
 
-    merged_text = agent.install_mcp_config(staged_text, target_text, merge_servers)
+    merged_text = agent.install_mcp_config(staged_text, target_text, MANAGER)
 
     if exists:
         mode = os.stat(target_path).st_mode & 0o777
@@ -256,7 +308,11 @@ def main():
     install_parser.set_defaults(func=install)
 
     opts = parser.parse_args()
-    opts.func(opts)
+    try:
+        opts.func(opts)
+    except ValueError as error:
+        # Raised for config the agents cannot express, e.g. an unsupported secret placement
+        parser.exit(1, f"error: {error}\n")
 
 
 if __name__ == "__main__":

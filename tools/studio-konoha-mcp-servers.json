@@ -1,8 +1,11 @@
 {
   "mcpServers": {
-    "remote-server-a": {
+    "uptime-kuma-mcp": {
       "type": "http",
-      "url": "http://<YOUR_OTHER_MACHINE_IP>:5001/mcp"
+      "url": "http://himawari.local:3000/mcp",
+      "headers": {
+        "Authorization": "Bearer ${UPTIME_KUMA_MCP_TOKEN}"
+      }
     }
   }
 }
