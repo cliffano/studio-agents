@@ -65,8 +65,8 @@ setup-local-codex:
 
 setup-local-goose:
 	mkdir -p ~/.config/goose/
-	cp personas/gus.md ~/.config/goose/
-	$(call concat_md,rules/*.md,~/.config/goose/rules.md)
+	# Goose loads ~/.config/goose/AGENTS.md as global hints by default, so it is generated from persona and rules, overwriting any existing content
+	$(call concat_md,personas/gus.md rules/*.md,~/.config/goose/AGENTS.md)
 	$(call install_skills,~/.agents/skills)
 	$(call install_mcp_config,goose)
 
