@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "uptime-kuma-mcp": {
+      "type": "http",
+      "url": "http://himawari.local:3000/mcp",
+      "headers": {
+        "Authorization": "Bearer ${UPTIME_KUMA_MCP_TOKEN}"
+      }
+    }
+  }
+}
