@@ -1,2 +1,3 @@
+pylint
 ruamel.yaml
 tomlkit
